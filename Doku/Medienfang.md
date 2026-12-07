@@ -6,6 +6,10 @@ Anklicken wählt aus, „herunterladen“ legt die Auswahl in `~/Downloads/Medie
 
     ./start.sh [adresse]
 
+Im App-Launcher (SUPER+SPACE) als „Medienfang“, Kategorie Internet; findet sich auch über
+„Medienempfänger“, „Bilder“, „Videos“, „Download“. Den Eintrag schreibt `einrichten.sh`
+(mit dem echten Pfad, darum keine feste .desktop-Datei im Repo).
+
 ## Bedienung
 | Taste | Wirkung |
 |---|---|
