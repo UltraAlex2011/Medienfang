@@ -3,13 +3,18 @@
 
 Only the standard library, so the frozen runtime (./py) is enough.
 
-    medienfang.py suchen <url> <cache-dir>
+    medienfang.py suchen <url> <cache-dir> [max-pages]
+        Without max-pages only this page; with it every page below the address
+        (same host and folder, robots.txt respected), up to max-pages.
         One JSON object per line on stdout:
-          {"typ": "seite", "url", "titel"}             page read
-          {"typ": "fund", "id", "art", "url", "name"}  art = bild | video
+          {"typ": "seite", "nr", "url", "titel"}       page read (nr 0 = start)
+          {"typ": "stand", "seiten", "offen"}          crawl progress
+          {"typ": "fund", "id", "art", "url", "name", "seite"}  art = bild | video
           {"typ": "info", "id", "pfad", "groesse", "breite", "hoehe", "doppelt"}
+          videos: {"typ": "info", "id", "groesse", "bildchen", "bildchenBreite", "breite", "hoehe", "dauer"}
+          (bildchen = still frame via ffmpeg, if there is one)
           {"typ": "kaputt", "id", "grund"}
-          {"typ": "ende", "anzahl"}  /  {"typ": "fehler", "text"}
+          {"typ": "ende", "anzahl", "seiten", "uebrig"}  /  {"typ": "fehler", "text"}
         Images are fetched into the cache right away (preview, size, duplicate
         check); videos only get their size.
 
@@ -26,19 +31,22 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 
 AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 TIMEOUT = 20
 MAX_PAGE = 16 << 20          # bytes of HTML that are read at most
 MAX_PREVIEW = 48 << 20       # larger images are not cached, only sized
-MAX_FINDS = 800
-WORKERS = 6
+MAX_FINDS = 5000
+WORKERS = 6              # media probes at once
+PAGE_WORKERS = 3         # pages at once: gentle on the server
 
 IMAGE_EXT = {"jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "bmp", "jxl"}
 VIDEO_EXT = {"mp4", "webm", "mov", "m4v", "mkv", "ogv"}
@@ -116,6 +124,7 @@ class PageParser(html.parser.HTMLParser):
         self.title = ""
         self.in_title = False
         self.found = []          # (url, hint)
+        self.links = []          # further pages, for the whole-site search
         self.in_media = None     # "video" while inside <video>, for its <source>
 
     def add(self, url, hint=""):
@@ -145,9 +154,11 @@ class PageParser(html.parser.HTMLParser):
             if a.get("src"):
                 typ = a.get("type", "")
                 self.add(a["src"], "video" if self.in_media == "video" or typ.startswith("video") else "")
-        elif tag == "a" and a.get("href"):
+        elif tag in ("a", "area") and a.get("href"):
             if kind_of(a["href"]):
                 self.add(a["href"])
+            else:
+                self.links.append(a["href"].strip())
         elif tag == "meta":
             prop = (a.get("property") or a.get("name") or "").lower()
             if prop in ("og:image", "og:image:url", "og:image:secure_url", "twitter:image"):
@@ -156,6 +167,8 @@ class PageParser(html.parser.HTMLParser):
                 self.add(a.get("content"), "video" if kind_of(a.get("content", "")) == "video" else "")
         elif tag == "link" and a.get("rel", "").lower() == "image_src":
             self.add(a.get("href"), "bild")
+        elif tag == "link" and a.get("rel", "").lower() == "next" and a.get("href"):
+            self.links.append(a["href"].strip())
         if a.get("style"):
             for m in CSS_URL.finditer(a["style"]):
                 self.add(m.group(1), "bild")
@@ -215,6 +228,49 @@ def image_size(data):
     return 0, 0
 
 
+def ffmpeg():
+    """ffmpeg of the frozen runtime (like ./py), else the system's, else None."""
+    lz = os.path.expanduser("~/.local/share/quickshell-laufzeit/aktuell")
+    exe = os.path.join(lz, "bin", "ffmpeg")
+    if os.access(exe, os.X_OK) and not os.path.exists(os.path.expanduser("~/.config/a-shell/ohne-laufzeit")):
+        for loader in ("/usr/lib/ld-linux-x86-64.so.2", "/lib64/ld-linux-x86-64.so.2", "/usr/lib64/ld-linux-x86-64.so.2"):
+            if os.access(loader, os.X_OK):
+                return [loader, "--library-path", os.path.join(lz, "lib"), exe]
+    system = shutil.which("ffmpeg")
+    return [system] if system else None
+
+
+FFMPEG = ffmpeg()
+
+
+def video_frame(url, referer, out):
+    """Still frame (at most 640 px wide) plus size and length of a video, or None.
+    The frame comes from a tenth into the clip (intros fade in from black), and
+    the thumbnail filter picks the most telling of the next frames."""
+    if not FFMPEG:
+        return None
+    base = FFMPEG + ["-nostdin", "-hide_banner", "-headers", "Referer: %s\r\nUser-Agent: %s\r\n" % (referer, AGENT)]
+    try:
+        probe = subprocess.run(base + ["-i", url], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    dims = re.search(r"Video: .*?, (\d{2,5})x(\d{2,5})", probe.stderr)
+    length = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", probe.stderr)
+    seconds = int(length.group(1)) * 3600 + int(length.group(2)) * 60 + float(length.group(3)) if length else 0
+    try:
+        run = subprocess.run(base + ["-ss", "%.2f" % min(seconds * 0.1, 30), "-i", url, "-frames:v", "1",
+                                     "-vf", "thumbnail=24,scale='min(640,iw)':-2", "-y", out],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if run.returncode != 0 or not os.path.isfile(out) or os.path.getsize(out) == 0:
+        return None
+    with open(out, "rb") as f:
+        frame_w = image_size(f.read(1 << 16))[0]
+    return {"bildchen": out, "bildchenBreite": frame_w, "dauer": round(seconds),
+            "breite": int(dims.group(1)) if dims else 0, "hoehe": int(dims.group(2)) if dims else 0}
+
+
 def reason(err):
     if isinstance(err, urllib.error.HTTPError):
         return {401: "nur mit Anmeldung", 403: "gesperrt", 404: "nicht gefunden", 410: "nicht mehr da",
@@ -224,68 +280,104 @@ def reason(err):
     return "nicht erreichbar"
 
 
-def search(page_url, cache):
-    if "://" not in page_url:
-        page_url = "https://" + page_url
+def scope_of(url):
+    """Host (without www.) and folder of the start address: the crawl stays below it."""
+    parts = urllib.parse.urlsplit(url)
+    folder = parts.path if parts.path.endswith("/") else parts.path.rsplit("/", 1)[0] + "/"
+    return parts.netloc.lower().removeprefix("www."), folder
+
+
+def in_scope(url, scope):
+    parts = urllib.parse.urlsplit(url)
+    return (parts.scheme in ("http", "https")
+            and parts.netloc.lower().removeprefix("www.") == scope[0]
+            and parts.path.startswith(scope[1]))
+
+
+def page_key(url):
+    """One key for /a/, /a/index.html, /a/index.php: the same page is read once."""
+    return re.sub(r"/index\.(?:html?|php|aspx?)$", "/", url.split("#", 1)[0])
+
+
+def page_candidate(url):
+    """Could be another HTML page (not a media file, archive, feed ...)."""
+    ext = extension(url)
+    return not ext or ext in ("html", "htm", "php", "asp", "aspx", "jsp", "shtml", "cgi")
+
+
+def read_page(url):
+    """(final url, content type, html text or raw bytes) of one address."""
+    with request(url) as r:
+        final = r.geturl()
+        ctype = r.headers.get("Content-Type", "")
+        raw = r.read(MAX_PAGE)
+    if not ctype.startswith("text/html") and "xhtml" not in ctype:
+        return final, ctype, raw
+    charset = re.search(r"charset=([\w-]+)", ctype)
     try:
-        with request(page_url) as r:
-            final = r.geturl()
-            ctype = r.headers.get("Content-Type", "")
-            raw = r.read(MAX_PAGE)
-    except Exception as e:  # noqa: BLE001 - every failure becomes a readable line
-        say({"typ": "fehler", "text": "Seite nicht ladbar: " + reason(e)})
-        return
+        return final, ctype, raw.decode(charset.group(1) if charset else "utf-8", errors="replace")
+    except LookupError:
+        return final, ctype, raw.decode("utf-8", errors="replace")
 
-    shutil.rmtree(cache, ignore_errors=True)
-    os.makedirs(cache, exist_ok=True)
 
-    # The address itself is a picture or video
-    if ctype.startswith(("image/", "video/")):
-        page = {"typ": "seite", "url": final, "titel": file_name(final, "")}
-        say(page)
-        items = [(final, "video" if ctype.startswith("video/") else "bild")]
-    else:
-        charset = re.search(r"charset=([\w-]+)", ctype)
-        text = raw.decode(charset.group(1) if charset else "utf-8", errors="replace")
-        parser = PageParser()
-        try:
-            parser.feed(text)
-        except Exception:  # noqa: BLE001 - broken markup: keep what was parsed
-            pass
-        say({"typ": "seite", "url": final,
-             "titel": " ".join(parser.title.split()) or urllib.parse.urlsplit(final).netloc})
-        base = urllib.parse.urljoin(final, parser.base) if parser.base else final
-        items = [(urllib.parse.urljoin(base, html.unescape(u)), h) for u, h in parser.found]
-        items += [(m.group(0).replace("\\/", "/"), "") for m in RAW_URL.finditer(text)]
+def media_and_links(final, text):
+    parser = PageParser()
+    try:
+        parser.feed(text)
+    except Exception:  # noqa: BLE001 - broken markup: keep what was parsed
+        pass
+    base = urllib.parse.urljoin(final, parser.base) if parser.base else final
+    media = [(urllib.parse.urljoin(base, html.unescape(u)), h) for u, h in parser.found]
+    media += [(m.group(0).replace("\\/", "/"), "") for m in RAW_URL.finditer(text)]
+    links = [urllib.parse.urljoin(base, html.unescape(u)).split("#", 1)[0] for u in parser.links]
+    title = " ".join(parser.title.split())
+    return media, links, title
 
-    seen, finds = set(), []
-    for url, hint in items:
-        url = url.split("#", 1)[0]
-        if not url.startswith(("http://", "https://")) or url in seen:
-            continue
-        kind = kind_of(url, hint)
-        if not kind:
-            continue
-        seen.add(url)
-        finds.append((len(finds), kind, url))
-        if len(finds) >= MAX_FINDS:
-            break
 
-    for i, kind, url in finds:
-        say({"typ": "fund", "id": i, "art": kind, "url": url, "name": file_name(url, kind)})
+class Search:
+    """Reads one page or, with whole=True, every page below the start address
+    (same host, same folder), and probes the media it finds on the way."""
 
-    hashes, hash_lock = {}, threading.Lock()
+    def __init__(self, cache, whole, max_pages):
+        self.cache = cache
+        self.whole = whole
+        self.max_pages = max_pages if whole else 1
+        self.seen_media = set()
+        self.count = 0
+        self.lock = threading.Lock()
+        self.hashes = {}
+        self.probes = futures.ThreadPoolExecutor(WORKERS)
+        self.referer = ""
 
-    def probe(item):
-        i, kind, url = item
+    def add_media(self, items, page_no):
+        new = []
+        with self.lock:
+            for url, hint in items:
+                url = url.split("#", 1)[0]
+                if not url.startswith(("http://", "https://")) or url in self.seen_media:
+                    continue
+                kind = kind_of(url, hint)
+                if not kind or self.count >= MAX_FINDS:
+                    continue
+                self.seen_media.add(url)
+                new.append((self.count, kind, url))
+                self.count += 1
+        for i, kind, url in new:
+            say({"typ": "fund", "id": i, "art": kind, "url": url, "name": file_name(url, kind), "seite": page_no})
+            self.probes.submit(self.probe, i, kind, url)
+
+    def probe(self, i, kind, url):
         try:
             if kind == "video":
-                with request(url, final, head_range=True) as r:
+                with request(url, self.referer, head_range=True) as r:
                     total = r.headers.get("Content-Range", "").rsplit("/", 1)[-1]
                     size = int(total) if total.isdigit() else int(r.headers.get("Content-Length") or 0)
-                    say({"typ": "info", "id": i, "groesse": size})
+                say({"typ": "info", "id": i, "groesse": size})
+                frame = video_frame(url, self.referer, os.path.join(self.cache, "%d-bild.jpg" % i))
+                if frame:
+                    say({"typ": "info", "id": i, "groesse": size, **frame})
                 return
-            with request(url, final) as r:
+            with request(url, self.referer) as r:
                 mime = r.headers.get("Content-Type", "")
                 length = int(r.headers.get("Content-Length") or 0)
                 if length > MAX_PREVIEW:
@@ -299,9 +391,9 @@ def search(page_url, cache):
                 say({"typ": "kaputt", "id": i, "grund": "kein Bild"})
                 return
             digest = hashlib.sha1(data).hexdigest()
-            with hash_lock:
-                twin = hashes.setdefault(digest, i)
-            path = os.path.join(cache, "%d.%s" % (i, file_name(url, "bild", mime).rsplit(".", 1)[-1]))
+            with self.lock:
+                twin = self.hashes.setdefault(digest, i)
+            path = os.path.join(self.cache, "%d.%s" % (i, file_name(url, "bild", mime).rsplit(".", 1)[-1]))
             with open(path, "wb") as f:
                 f.write(data)
             w, h = image_size(data)
@@ -310,9 +402,82 @@ def search(page_url, cache):
         except Exception as e:  # noqa: BLE001
             say({"typ": "kaputt", "id": i, "grund": reason(e)})
 
-    with futures.ThreadPoolExecutor(WORKERS) as pool:
-        list(pool.map(probe, finds))
-    say({"typ": "ende", "anzahl": len(finds)})
+    def run(self, start):
+        if "://" not in start:
+            start = "https://" + start
+        try:
+            final, ctype, body = read_page(start)
+        except Exception as e:  # noqa: BLE001 - every failure becomes a readable line
+            say({"typ": "fehler", "text": "Seite nicht ladbar: " + reason(e)})
+            return
+        shutil.rmtree(self.cache, ignore_errors=True)
+        os.makedirs(self.cache, exist_ok=True)
+        self.referer = final
+
+        # The address itself is a picture or video
+        if ctype.startswith(("image/", "video/")):
+            say({"typ": "seite", "nr": 0, "url": final, "titel": file_name(final, "")})
+            self.add_media([(final, "video" if ctype.startswith("video/") else "bild")], 0)
+            self.finish(1)
+            return
+        if isinstance(body, bytes):
+            say({"typ": "fehler", "text": "Unter dieser Adresse liegt keine Seite."})
+            return
+
+        scope = scope_of(final)
+        robots = urllib.robotparser.RobotFileParser()
+        if self.whole:
+            try:
+                parts = urllib.parse.urlsplit(final)
+                with request("%s://%s/robots.txt" % (parts.scheme, parts.netloc)) as r:
+                    robots.parse(r.read(1 << 20).decode("utf-8", errors="replace").splitlines())
+            except Exception:  # noqa: BLE001 - no robots.txt: everything allowed
+                robots.parse([])
+
+        queued = {page_key(final), page_key(start)}
+        queue = []
+        pages = 0
+
+        def take(url, text):
+            nonlocal pages
+            media, links, title = media_and_links(url, text)
+            no = pages
+            pages += 1
+            say({"typ": "seite", "nr": no, "url": url, "titel": title or urllib.parse.urlsplit(url).netloc})
+            self.add_media(media, no)
+            if not self.whole:
+                return
+            for link in links:
+                if (page_key(link) not in queued and in_scope(link, scope) and page_candidate(link)
+                        and robots.can_fetch(AGENT, link)):
+                    queued.add(page_key(link))
+                    queue.append(link)
+
+        take(final, body)
+        with futures.ThreadPoolExecutor(PAGE_WORKERS) as pool:
+            running = {}
+            while (queue or running) and pages < self.max_pages:
+                while queue and len(running) < PAGE_WORKERS and pages + len(running) < self.max_pages:
+                    url = queue.pop(0)
+                    running[pool.submit(read_page, url)] = url
+                say({"typ": "stand", "seiten": pages, "offen": len(queue) + len(running)})
+                done, _ = futures.wait(running, return_when=futures.FIRST_COMPLETED)
+                for job in done:
+                    running.pop(job)
+                    try:
+                        url, ctype, body = job.result()
+                    except Exception:  # noqa: BLE001 - a dead link costs nothing
+                        continue
+                    if isinstance(body, str) and in_scope(url, scope) and pages < self.max_pages:
+                        take(url, body)
+            for job in running:
+                job.cancel()
+        self.finish(pages, len(queue))
+
+    def finish(self, pages, left=0):
+        say({"typ": "stand", "seiten": pages, "offen": 0, "uebrig": left, "fertig": True})
+        self.probes.shutdown(wait=True)
+        say({"typ": "ende", "anzahl": self.count, "seiten": pages, "uebrig": left})
 
 
 def unique(folder, name):
@@ -359,8 +524,9 @@ def fetch(target, referer, triples):
 
 def main():
     args = sys.argv[1:]
-    if len(args) == 3 and args[0] == "suchen":
-        search(args[1].strip(), args[2])
+    if len(args) in (3, 4) and args[0] == "suchen":
+        max_pages = int(args[3]) if len(args) == 4 else 0
+        Search(args[2], max_pages > 0, max_pages).run(args[1].strip())
     elif len(args) >= 6 and args[0] == "holen":
         fetch(args[1], args[2], args[3:])
     else:
