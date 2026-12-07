@@ -1,0 +1,9 @@
+{
+    "id": "medienfang",
+    "name": "Medienfang",
+    "beschreibung": "Seite laden, Bilder und Videos auswählen, herunterladen",
+    "ansicht": "Inhalt.qml",
+    "groesse": [900, 620],
+    "taste": "",
+    "bereich": true
+}
