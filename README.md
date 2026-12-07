@@ -6,6 +6,6 @@ Eigenes Programm aus der [Werkstatt](https://github.com/UltraAlex2011/Werkstatt)
 laeuft eingebettet in jeder Shell, die den Programm-Vertrag kennt (A-Shell: in der
 Notch, im eingestellten Material), sonst im eigenen Fenster.
 
-    ./start.sh [argument]
+    ./start.sh [adresse]
 
 Doku: [Doku/Medienfang.md](Doku/Medienfang.md)

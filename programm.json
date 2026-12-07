@@ -3,7 +3,7 @@
     "name": "Medienfang",
     "beschreibung": "Seite laden, Bilder und Videos auswählen, herunterladen",
     "ansicht": "Inhalt.qml",
-    "groesse": [900, 620],
+    "groesse": [1040, 720],
     "taste": "",
     "bereich": true
 }
