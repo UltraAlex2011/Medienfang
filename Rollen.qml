@@ -1,7 +1,7 @@
 import QtQuick
 
-// Senkrecht rollende Flaeche: Mausrad weich und genau (eine Rastung = ein
-// Schritt mit Kurve), Touchpad direkt, Raender bremsen statt zu federn.
+// Vertically scrolling surface: mouse wheel smooth and precise (one notch = one
+// step with a curve), touchpad direct, edges brake instead of bouncing.
 Flickable {
     id: flick
     clip: true

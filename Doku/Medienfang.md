@@ -1,88 +1,89 @@
 # Medienfang
 
-Adresse einer Seite einfügen, Medienfang zeigt alle Bilder und Videos darauf als Raster –
-von **nur dieser Seite** oder der **ganzen Website** darunter. Einzeln auswählen, „herunterladen“
-legt die Auswahl in `~/Downloads/Medienfang/<Seitentitel>` (Ziel unten änderbar).
+Paste the address of a page and Medienfang shows every image and video on it as a grid –
+from **just this page** or the **whole website** below it. Pick them one by one; “download”
+puts the selection into `~/Downloads/Medienfang/<page title>` (target can be changed at the bottom).
 
-    ./start.sh [adresse]
+    ./start.sh [address]
 
-Im App-Launcher (SUPER+SPACE) als „Medienfang“, Kategorie Internet; findet sich auch über
-„Medienempfänger“, „Bilder“, „Videos“, „Download“. Den Eintrag schreibt `einrichten.sh`
-(mit dem echten Pfad, darum keine feste .desktop-Datei im Repo).
+In the app launcher (SUPER+SPACE) as “Medienfang”, category Internet; also found via
+“media”, “images”, “videos”, “download”. The entry is written by `einrichten.sh`
+(with the real path, so there is no fixed .desktop file in the repo).
 
-## Bedienung
-| Taste | Wirkung |
+## Controls
+| Key | Action |
 |---|---|
-| Enter (im Adressfeld) | Seite bzw. Website laden |
-| Klick | Bild/Video wählen oder abwählen |
-| Umschalt + Klick | alles zwischen letztem Klick und hier wählen |
-| Rechtsklick / Lupe / Enter | Großansicht |
-| Pfeiltasten, Leertaste | im Raster bewegen, wählen |
-| ← → / Leertaste / Esc (Großansicht) | blättern / wählen / zurück zur Kachel |
-| Strg L | Adressfeld |
-| 1 / 2 / 3 | Alle / Bilder / Videos |
-| Strg A / Strg D | alle sichtbaren wählen / keine |
-| Strg S | Auswahl herunterladen |
-| Strg O | Zielordner öffnen (nach dem Laden) |
-| Esc | schließen |
+| Enter (in the address field) | load page or website |
+| Click | select or deselect an image/video |
+| Shift + click | select everything between the last click and here |
+| Right click / magnifier / Enter | large view |
+| Arrow keys, Space | move in the grid, select |
+| ← → / Space / Esc (large view) | browse / select / back to the tile |
+| Ctrl L | address field |
+| 1 / 2 / 3 | All / Images / Videos |
+| Ctrl A / Ctrl D | select all visible / none |
+| Ctrl S | download selection |
+| Ctrl O | open target folder (after downloading) |
+| Esc | close |
 
-**Ganze Website:** liest alle Seiten unter der Adresse – gleicher Server, gleicher Ordner
-(`beispiel.de/galerie/` → alles unter `/galerie/`), folgt Links und „nächste Seite“, hält sich an
-`robots.txt`, höchstens so viele Seiten wie eingestellt (Standard 300). „Anhalten“ behält, was schon
-gefunden ist. Die Statuszeile zeigt gelesene und offene Seiten.
+**Whole website:** reads every page below the address – same server, same folder
+(`example.com/gallery/` → everything under `/gallery/`), follows links and “next page”, respects
+`robots.txt`, at most as many pages as set (default 300). “Stop” keeps what has already been
+found. The status line shows pages read and pending.
 
-Einstellungen (Umfang, Seitengrenze, „Kleine ausblenden“, `zielOrdner`) bleiben in
+Settings (scope, page limit, “Hide small ones”, `zielOrdner`) are kept in
 `~/.config/medienfang/einstellungen.json`.
 
-„Kleine ausblenden“ (an) versteckt Symbole und Zählpixel unter 120 px. Byte-gleiche Bilder
-erscheinen nur einmal. Heruntergeladen wird nur, was gewählt **und** gerade sichtbar ist.
+“Hide small ones” (on) hides icons and tracking pixels under 120 px. Byte-identical images
+show up only once. Only what is selected **and** currently visible gets downloaded.
 
-## Aufbau
-- `medienfang.py` – die Arbeit, nur Python-Bordmittel (läuft über `./py`, eingefrorene Laufzeit):
-  - `suchen <adresse> <cache> [max-seiten]`: Seite (oder mit max-seiten die ganze Website, 3 Seiten
-    gleichzeitig) lesen, Funde als JSON-Zeilen; Bilder gleich in den Cache (`~/.cache/medienfang/vorschau`,
-    bei jeder neuen Suche geleert) mit Größe, Maßen, Doppelt-Prüfung; Videos: Größe (Range-Anfrage),
-    Länge und ein Standbild per ffmpeg (eingefroren aus der Laufzeit, sonst System, sonst ohne Standbild).
-  - `holen <ziel> <referer> (url name cache)…`: Bilder aus dem Cache kopieren, Videos laden
-    (`.teil`-Datei, erst fertig umbenannt), Fortschritt je Zeile; nichts wird überschrieben (`-2`, `-3` …).
-- `Inhalt.qml` – Ansicht: Adresse, Umfang, Filter, Raster (GridView, virtualisiert), Großansicht, Fuß
-  mit Ziel/Fortschritt.
-- `pruefstand.sh` – rendert unsichtbar (Qt offscreen, echte GPU über OpenGL) in ein PNG.
-- `programm.json`, `Stil.qml`, Baukasten, `fenster/`, `start.sh` – aus der Werkstatt.
+## Structure
+- `medienfang.py` – does the work, Python standard library only (runs via `./py`, frozen runtime):
+  - `suchen <address> <cache> [max-pages]`: read the page (or with max-pages the whole website, 3 pages
+    at a time), finds as JSON lines; images go straight into the cache (`~/.cache/medienfang/vorschau`,
+    emptied on every new search) with size, dimensions, duplicate check; videos: size (range request),
+    length and a still frame via ffmpeg (frozen from the runtime, otherwise system, otherwise no still frame).
+  - `holen <target> <referer> (url name cache)…`: copy images from the cache, download videos
+    (`.teil` file, renamed only once complete), progress per line; nothing is overwritten (`-2`, `-3` …).
+- `Inhalt.qml` – the view: address, scope, filter, grid (GridView, virtualized), large view, footer
+  with target/progress.
+- `pruefstand.sh` – renders invisibly (Qt offscreen, real GPU via OpenGL) into a PNG.
+- `programm.json`, `Stil.qml`, building blocks, `fenster/`, `start.sh` – from the Werkstatt.
 
-## Was gefunden wird
-`<img>` (src, srcset → größte Stufe, data-src & andere Lazy-Attribute), `<picture>/<source>`,
-`<video>` + `<source>` + Poster, Links auf Mediendateien, `og:image`/`og:video`, `style="url(…)"`,
-dazu jede absolute Medienadresse irgendwo im Quelltext (Skripte, JSON) – so kommen auch Galerien,
-die erst per JavaScript gefüllt werden, oft trotzdem herein. Höchstens 5000 Funde je Suche.
+## What gets found
+`<img>` (src, srcset → largest size, data-src & other lazy attributes), `<picture>/<source>`,
+`<video>` + `<source>` + poster, links to media files, `og:image`/`og:video`, `style="url(…)"`,
+plus every absolute media address anywhere in the source (scripts, JSON) – so galleries that are
+only filled in by JavaScript often come in anyway. At most 5000 finds per search.
 
-## Grenzen (ehrlich)
-- Kein Browser: Seiten, die Inhalte nur per JavaScript nachladen und die Adressen nirgends im
-  Quelltext tragen, zeigen weniger oder nichts.
-- Nur direkte Videodateien (mp4, webm, mov, m4v, mkv, ogv). Streams (m3u8/DASH, YouTube & Co.)
-  werden nicht geladen.
-- Videos spielen in Medienfang nicht ab: die eingefrorene Laufzeit hat kein QtMultimedia. Statt
-  dessen Standbild + Länge.
-- Keine Anmeldung/Cookies: Inhalte hinter Logins bleiben draußen.
+## Limits (honestly)
+- No browser: pages that load content only via JavaScript and never carry the addresses in their
+  source show less or nothing.
+- Only direct video files (mp4, webm, mov, m4v, mkv, ogv). Streams (m3u8/DASH, YouTube & co.)
+  are not downloaded.
+- Videos don't play inside Medienfang: the frozen runtime has no QtMultimedia. Instead a
+  still frame + length.
+- No login/cookies: content behind logins stays out.
 
-## Entscheidungen
-- Vorschauen lädt Python mit Referer der Seite in den Cache, statt sie Qt direkt aus dem Netz holen
-  zu lassen: viele Server sperren Bilder ohne Referer, und beim Herunterladen wird nur noch kopiert.
-- Logos/SVGs und Bilder kleiner als die Kachel stehen eingepasst mit Luft, Fotos füllen die Kachel.
-- Randausblendung des Rasters als `layer.effect` (MultiEffect-Maske, Schwelle 0,5 + Spread 1), weil den
-  Grund der Gastgeber malt. **Nie** das Raster `visible: false` schalten und separat zeichnen:
-  unsichtbare Items bekommen keine Maus – genau so war das Auswählen anfangs tot (07.12.).
-- Großansicht wächst aus der Kachel (Federn auf x/y/Breite/Höhe) und fliegt beim Schließen schneller
-  zurück; die Hauptansicht blendet währenddessen aus statt abgedunkelt durchzuscheinen. Pixelbilder
-  höchstens in Originalgröße.
-- Video-Standbild von 10 % der Länge (Intros blenden aus Schwarz ein) mit `thumbnail`-Filter.
+## Decisions
+- Python loads the previews into the cache with the page as referer, instead of letting Qt fetch
+  them straight from the net: many servers block images without a referer, and downloading then
+  only needs to copy.
+- Logos/SVGs and images smaller than the tile are fitted in with space around them, photos fill the tile.
+- The grid's edge fade is a `layer.effect` (MultiEffect mask, threshold 0.5 + spread 1), because the
+  host paints the background. **Never** set the grid to `visible: false` and draw it separately:
+  invisible items get no mouse input – that is exactly why selecting was dead at first (07.12.).
+- The large view grows out of the tile (springs on x/y/width/height) and flies back faster when
+  closing; meanwhile the main view fades out instead of showing through dimmed. Pixel images
+  at most at original size.
+- Video still frame from 10 % into the length (intros fade in from black) with the `thumbnail` filter.
 
-## Prüfen
-    ./pruefstand.sh /tmp/bild.png <adresse> [breite hoehe] [sekunden]
+## Testing
+    ./pruefstand.sh /tmp/image.png <address> [width height] [seconds]
     PRUEF_WAEHLE=3 PRUEF_HOLEN=1 PRUEF_FILTER=bild ./pruefstand.sh …
     PRUEF_GANZ=50 PRUEF_SKRIPT='t.mouseClick(...); t.keyClick(Qt.Key_Right); console.warn(a.nGewaehlt)' ./pruefstand.sh …
-Klicks und Tasten simuliert der Prüfstand mit QtTest nur im unsichtbaren Fenster (keine echte Maus).
-Gemessen 07.12.2026 (2): Klick, Umschalt+Klick, Rechtsklick, Pfeile/Leertaste wählen richtig; Website-Suche
-auf Testseite: Ordnergrenze, fremde Server, robots.txt, `rel=next`, Seitengrenze greifen.
-Gemessen 07.12.2026: Kanten von Kachel und Auswahlring mit Zwischenwerten (geglättet), Randausblendung
-39 → 27 über ~20 px, Prüfstand-Instanz ~107 MB RSS.
+The test bench simulates clicks and keys with QtTest only inside the invisible window (no real mouse).
+Measured 07.12.2026 (2): click, Shift+click, right click, arrows/Space select correctly; website search
+on a test page: folder boundary, foreign servers, robots.txt, `rel=next`, page limit all work.
+Measured 07.12.2026: edges of tile and selection ring with intermediate values (smoothed), edge fade
+39 → 27 over ~20 px, test bench instance ~107 MB RSS.

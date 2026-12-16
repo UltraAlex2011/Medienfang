@@ -1,16 +1,16 @@
 #!/bin/sh
-# Medienfang oeffnen, optional mit der Adresse einer Seite. Zuerst die
-# laufende Shell fragen (Gastgeber-Datei, Werkstatt/Doku/Vertrag.md) - dann
-# erscheint das Programm in ihrem Stil, in der A-Shell in der Notch. Gibt es
-# keine Shell, eigenes Fenster.
+# Open Medienfang, optionally with the address of a page. First ask the
+# running shell (host file, Werkstatt/Doku/Vertrag.md) - then the program
+# appears in its style, in the A-Shell in the notch. If there is no shell,
+# its own window.
 ID=medienfang
 HIER="$(dirname "$(realpath "$0")")"
-ARG="$1"   # eine Adresse, kein Pfad: unveraendert weitergeben
+ARG="$1"   # an address, not a path: pass it on unchanged
 GAST="${XDG_RUNTIME_DIR:-/tmp}/programm-gastgeber"
 if [ -r "$GAST" ]; then
     oeffnen="$(sed -n 's/^oeffnen=//p' "$GAST")"
-    # Antwort "true" = die Shell kennt das Programm und zeigt es
-    # shellcheck disable=SC2086 # Befehl samt Argumenten, Pfade ohne Leerzeichen
+    # Answer "true" = the shell knows the program and shows it
+    # shellcheck disable=SC2086 # command with its arguments, paths without spaces
     [ -n "$oeffnen" ] && [ "$($oeffnen "$ID" "$ARG" 2>/dev/null)" = true ] && exit 0
 fi
 export PROGRAMM_ARGUMENT="$ARG"

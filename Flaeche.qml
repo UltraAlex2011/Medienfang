@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Shapes
 
-// Gerundete Flaeche, analytisch geglaettet (CurveRenderer): auf durchsichtigem
-// Grund glaettet Rectangle.radius nicht und zeigt eine Treppe.
+// Rounded surface, smoothed analytically (CurveRenderer): on a transparent
+// background Rectangle.radius does not antialias and shows a staircase.
 Item {
     id: root
     property color farbe: "transparent"

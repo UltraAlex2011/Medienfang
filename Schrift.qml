@@ -1,7 +1,7 @@
 import QtQuick
 
-// Text in der Schrift der Shell. Im Pixel-Stil nativ gerendert (die
-// Blockschrift bleibt scharf) mit Schatten eine Schriftpixel-Stufe versetzt.
+// Text in the shell's font. In pixel style rendered natively (the block font
+// stays sharp) with a shadow offset by one font-pixel step.
 Text {
     id: t
 

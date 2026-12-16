@@ -1,7 +1,7 @@
 #!/bin/sh
-# Medienfang ins Startmenue (App-Launcher) eintragen. Der Eintrag wird hier
-# mit dem echten Pfad geschrieben, damit nichts auf einen Rechner verdrahtet
-# ist. Laeuft von "werkstatt.py einrichten" aus, darf beliebig oft laufen.
+# Add Medienfang to the start menu (app launcher). The entry is written here
+# with the real path, so nothing is hard-wired to one computer.
+# Run by "werkstatt.py einrichten", safe to run any number of times.
 HIER="$(dirname "$(realpath "$0")")"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$APPS"
@@ -9,9 +9,9 @@ cat > "$APPS/medienfang.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Medienfang
-GenericName=Bilder und Videos herunterladen
-Comment=Seite laden, Bilder und Videos auswählen, herunterladen
-Keywords=Medienempfänger;Bilder;Videos;Download;Herunterladen;Seite;
+GenericName=Download images and videos
+Comment=Load a page, pick images and videos, download them
+Keywords=Media;Images;Pictures;Videos;Download;Page;Website;
 Exec="$HIER/start.sh" %u
 Icon=folder-download
 Terminal=false

@@ -7,18 +7,18 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 
-// Medienfang: Adresse einer Seite laden - nur diese Seite oder die ganze
-// Website darunter -, gefundene Bilder und Videos als Raster zeigen, einzeln
-// auswaehlen (Klick, Umschalt+Klick, Tastatur, Grossansicht), herunterladen.
-// Die Arbeit macht medienfang.py (nur Python-Bordmittel). Ohne eigenen
-// Grund - den malt der Gastgeber (Werkstatt/Doku/Vertrag.md).
+// Medienfang: load the address of a page - just this page or the whole
+// website below it -, show the images and videos found as a grid, pick them
+// one by one (click, Shift+click, keyboard, large view), download.
+// The work is done by medienfang.py (Python standard library only). No
+// background of its own - the host paints it (Werkstatt/Doku/Vertrag.md).
 Item {
     id: root
 
-    // Vertrag (Werkstatt/Doku/Vertrag.md)
+    // Contract (Werkstatt/Doku/Vertrag.md)
     property bool active: false
     property bool eingebettet: false
-    property string argument: ""          // Adresse beim Oeffnen
+    property string argument: ""          // Address passed on open
     readonly property string titel: "Medienfang"
     signal closeRequested()
 
@@ -28,34 +28,34 @@ Item {
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/medienfang/vorschau"
     readonly property color hot: Stil.m.error || Qt.lighter(Stil.accent, 1.6)
     readonly property int unterschriftHoehe: 18
-    readonly property alias einstellungen: einstellung   // fuer den Pruefstand
+    readonly property alias einstellungen: einstellung   // for the test bench
 
-    // ---- Einstellungen (bleiben ueber das Schliessen hinaus) ---------------------
+    // ---- Settings (kept after closing) ------------------------------------------
     FileView {
         path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/medienfang/einstellungen.json"
         onLoadFailed: err => { if (err === FileViewError.FileNotFound) writeAdapter(); }
         onAdapterUpdated: writeAdapter()
         JsonAdapter {
             id: einstellung
-            property bool ganz: false          // ganze Website statt nur dieser Seite
-            property int maxSeiten: 300        // Grenze fuer die ganze Website
-            property bool kleineAus: true      // Symbole, Zaehlpixel ausblenden
-            property string zielOrdner: ""     // leer = ~/Downloads/Medienfang
+            property bool ganz: false          // whole website instead of just this page
+            property int maxSeiten: 300        // limit for the whole website
+            property bool kleineAus: true      // hide icons, tracking pixels
+            property string zielOrdner: ""     // empty = ~/Downloads/Medienfang
         }
     }
 
-    // ---- Zustand ---------------------------------------------------------------
-    // phase: leer laden bereit holen fertig fehler
+    // ---- State ------------------------------------------------------------------
+    // phase: leer(empty) laden(loading) bereit(ready) holen(downloading) fertig(done) fehler(error)
     property string phase: "leer"
     property string meldung: ""
     property string seitenUrl: ""
     property string seitenTitel: ""
-    property var seiten: []               // Titel je gelesener Seite (nr)
+    property var seiten: []               // title of each page read (nr)
     property int seitenOffen: 0
     property int seitenUebrig: 0
-    property bool suchtNoch: false        // Seiten bzw. Vorschauen laufen noch ein
+    property bool suchtNoch: false        // pages or previews are still coming in
     property bool angehalten: false
-    property string filter: "alle"        // alle | bild | video
+    property string filter: "alle"        // alle (all) | bild (image) | video
     property string ziel: ""
     property int nBild: 0
     property int nVideo: 0
@@ -67,9 +67,9 @@ Item {
     property string holName: ""
     property var fehlen: []
     property string ergebnis: ""
-    property bool tastatur: false         // Fokusring nur, solange mit Tasten gearbeitet wird
-    property int anker: -1                // Platz im Raster fuer Umschalt+Klick
-    // Hauptansicht tritt zurueck, solange die Grossansicht offen ist
+    property bool tastatur: false         // focus ring only while working with the keyboard
+    property int anker: -1                // position in the grid for Shift+click
+    // The main view steps back while the large view is open
     property real grund: grossSicht >= 0 && !grossZu ? 0 : 1
     Behavior on grund { NumberAnimation { duration: Stil.ms(root.grossZu ? 160 : 200); easing.type: Easing.OutCubic } }
 
@@ -98,8 +98,8 @@ Item {
         sucher.running = false;
     }
 
-    // Ein Fund erscheint, wenn er kein Doppel ist, eine Vorschau hat (Bilder)
-    // und zu Filter und "Kleine ausblenden" passt
+    // A find shows up if it is not a duplicate, has a preview (images)
+    // and matches the filter and "Hide small ones"
     function brauchbar(e: var): bool {
         if (e.doppelt) return false;
         if (e.art === "bild" && (e.kaputt || !e.pfad && e.groesse < 0 && !suchtNoch)) return false;
@@ -121,7 +121,7 @@ Item {
         function onKleineAusChanged(): void { root.alleEinordnen(); }
     }
 
-    // Zaehlt nur, was man sieht: verborgene Auswahl laedt nicht still mit
+    // Counts only what is visible: a hidden selection is not downloaded silently
     function zaehlen(): void {
         let b = 0, v = 0, g = 0, bytes = 0;
         for (let i = 0; i < funde.count; i++) {
@@ -160,7 +160,7 @@ Item {
 
     function ordnerName(t: string): string {
         const n = t.replace(/[\/\\:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
-        return n || "Seite";
+        return n || "Page";
     }
 
     function herunterladen(): void {
@@ -184,8 +184,8 @@ Item {
 
     function groesse(b: real): string {
         if (b < 0) return "";
-        if (b >= 1073741824) return (b / 1073741824).toLocaleString(Qt.locale("de_DE"), "f", 1) + " GB";
-        if (b >= 1048576) return (b / 1048576).toLocaleString(Qt.locale("de_DE"), "f", 1) + " MB";
+        if (b >= 1073741824) return (b / 1073741824).toLocaleString(Qt.locale("en_US"), "f", 1) + " GB";
+        if (b >= 1048576) return (b / 1048576).toLocaleString(Qt.locale("en_US"), "f", 1) + " MB";
         if (b >= 1024) return Math.round(b / 1024) + " KB";
         return Math.round(b) + " B";
     }
@@ -194,10 +194,10 @@ Item {
         return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + sek : m + ":" + sek;
     }
     function zahl(n: int): string {
-        return n.toLocaleString(Qt.locale("de_DE"), "f", 0);
+        return n.toLocaleString(Qt.locale("en_US"), "f", 0);
     }
 
-    // ---- Hintergrundarbeit -----------------------------------------------------
+    // ---- Background work -------------------------------------------------------
     Process {
         id: sucher
         stdout: SplitParser {
@@ -249,11 +249,11 @@ Item {
             root.alleEinordnen();
             if (root.phase === "laden") {
                 root.phase = root.angehalten ? "leer" : "fehler";
-                root.meldung = root.meldung || "Medienfang konnte die Seite nicht lesen.";
+                root.meldung = root.meldung || "Medienfang could not read the page.";
             }
         }
     }
-    // Viele Funde kurz hintereinander: einmal zaehlen statt je Zeile
+    // Many finds in quick succession: count once instead of per line
     Timer { id: zaehlLater; interval: 120; onTriggered: root.zaehlen() }
 
     Process {
@@ -271,14 +271,14 @@ Item {
                 } else if (p[0] === "fertig") {
                     root.holAnteil = 1;
                     root.ergebnis = p.slice(2).join(" ");
-                    root.meldung = (+p[1] === 1 ? "1 Datei" : p[1] + " Dateien") + " gespeichert"
-                        + (root.fehlen.length ? " · " + root.fehlen.length + " nicht ladbar" : "");
+                    root.meldung = (+p[1] === 1 ? "1 file" : p[1] + " files") + " saved"
+                        + (root.fehlen.length ? " · " + root.fehlen.length + " could not be loaded" : "");
                     root.phase = "fertig";
                 }
             }
         }
         onExited: {
-            if (root.phase === "holen") { root.phase = "fehler"; root.meldung = "Herunterladen abgebrochen."; }
+            if (root.phase === "holen") { root.phase = "fehler"; root.meldung = "Download canceled."; }
         }
     }
     Process { id: oeffner }
@@ -290,7 +290,7 @@ Item {
     }
     onActiveChanged: if (active) (phase === "leer" ? adresse : root).forceActiveFocus()
 
-    // ---- Raster per Tastatur -----------------------------------------------------------
+    // ---- Grid via keyboard -------------------------------------------------------------
     function bewege(schritt: int): void {
         if (sicht.count === 0) return;
         tastatur = true;
@@ -332,7 +332,7 @@ Item {
         event.accepted = true;
     }
 
-    // ---- Bausteine -----------------------------------------------------------------
+    // ---- Building blocks -----------------------------------------------------------------
     component Knopf: Item {
         id: knopf
         property string label: ""
@@ -401,7 +401,7 @@ Item {
         Hinweis { text: wahl.hinweis; zeigen: wahlMaus.containsMouse && wahl.hinweis !== "" }
     }
 
-    // Erklaerung beim Darueberfahren: schwebt unter dem Element, kurz verzoegert
+    // Explanation on hover: floats below the element, shortly delayed
     component Hinweis: Item {
         id: hinweis
         property string text: ""
@@ -426,7 +426,7 @@ Item {
         }
     }
 
-    // Haarlinie als Ring, analytisch geglaettet wie Flaeche
+    // Hairline as a ring, smoothed analytically like Flaeche
     component Ring: Shape {
         id: ring
         property real radius: 0
@@ -451,7 +451,7 @@ Item {
         }
     }
 
-    // ================= Kopf + Adresse ================================================
+    // ================= Header + address ==============================================
     Kopf {
         id: kopf
         anchors.top: parent.top
@@ -460,7 +460,7 @@ Item {
         opacity: root.grund
         titel: "Medienfang"
         untertitel: root.seitenTitel
-        tasten: [["Strg L", "Adresse"], ["Strg A", "alle"], ["Strg S", "speichern"], ["Esc", "schließen"]]
+        tasten: [["Ctrl L", "address"], ["Ctrl A", "all"], ["Ctrl S", "save"], ["Esc", "close"]]
     }
 
     Item {
@@ -481,7 +481,7 @@ Item {
             radius: Stil.r(12)
             farbe: Stil.fill(adresse.activeFocus ? 0.09 : 0.055)
         }
-        Rectangle {   // Fokuslinie unten, waechst aus der Mitte
+        Rectangle {   // focus line at the bottom, grows from the middle
             anchors.horizontalCenter: feld.horizontalCenter
             anchors.bottom: feld.bottom
             width: adresse.activeFocus ? feld.width - 2 * Stil.r(12) : 0
@@ -508,7 +508,7 @@ Item {
             Schrift {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !adresse.text
-                text: "Adresse einer Seite einfügen …"
+                text: "Paste the address of a page …"
                 color: Stil.textMuted
                 opacity: 0.7
                 font.pixelSize: Stil.fs(14)
@@ -518,14 +518,14 @@ Item {
             id: ladenKnopf
             anchors.right: parent.right
             height: parent.height
-            label: root.suchtNoch ? "Anhalten" : einstellung.ganz ? "Website laden" : "Seite laden"
+            label: root.suchtNoch ? "Stop" : einstellung.ganz ? "Load website" : "Load page"
             primaer: !root.suchtNoch
             aus: !root.suchtNoch && (!adresse.text.trim() || worker.running)
             onGeklickt: root.suchtNoch ? root.anhalten() : root.ladeSeite(adresse.text)
         }
     }
 
-    // ================= Umfang + Stand ================================================
+    // ================= Scope + status ================================================
     Item {
         id: umfangZeile
         opacity: root.grund
@@ -540,14 +540,14 @@ Item {
             id: umfang
             spacing: Stil.sp(2)
             Wahl {
-                label: "Nur diese Seite"
+                label: "Just this page"
                 an: !einstellung.ganz
                 onGeklickt: einstellung.ganz = false
             }
             Wahl {
-                label: "Ganze Website"
+                label: "Whole website"
                 an: einstellung.ganz
-                hinweis: "Alle Seiten unter dieser Adresse: gleicher Server, gleicher Ordner"
+                hinweis: "All pages below this address: same server, same folder"
                 onGeklickt: einstellung.ganz = true
             }
             Row {
@@ -557,7 +557,7 @@ Item {
                 leftPadding: Stil.sp(1)
                 Schrift {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "bis"
+                    text: "up to"
                     color: Stil.textMuted
                     font.pixelSize: Stil.fs(12)
                 }
@@ -588,7 +588,7 @@ Item {
                 }
                 Schrift {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Seiten"
+                    text: "pages"
                     color: Stil.textMuted
                     font.pixelSize: Stil.fs(12)
                 }
@@ -607,14 +607,14 @@ Item {
             color: Stil.textMuted
             visible: root.phase !== "leer" && root.phase !== "fehler"
             readonly property int anzahl: root.nBild + root.nVideo
-            readonly property string fundText: anzahl === 1 ? "1 Fund" : root.zahl(anzahl) + " Funde"
-            text: root.phase === "laden" ? "Lese die Seite …"
+            readonly property string fundText: anzahl === 1 ? "1 find" : root.zahl(anzahl) + " finds"
+            text: root.phase === "laden" ? "Reading the page …"
                 : root.suchtNoch && root.seitenOffen > 0
-                  ? root.zahl(root.seiten.length) + " Seiten gelesen · " + root.zahl(root.seitenOffen) + " offen · " + fundText
-                : root.suchtNoch ? fundText + " · Vorschauen laden …"
-                : (root.seiten.length > 1 ? root.zahl(root.seiten.length) + " Seiten · " : "") + fundText
-                  + (root.seitenUebrig > 0 ? " · Grenze erreicht, " + root.zahl(root.seitenUebrig) + " Seiten nicht gelesen" : "")
-                  + (root.angehalten ? " · angehalten" : "")
+                  ? root.zahl(root.seiten.length) + " pages read · " + root.zahl(root.seitenOffen) + " pending · " + fundText
+                : root.suchtNoch ? fundText + " · loading previews …"
+                : (root.seiten.length > 1 ? root.zahl(root.seiten.length) + " pages · " : "") + fundText
+                  + (root.seitenUebrig > 0 ? " · limit reached, " + root.zahl(root.seitenUebrig) + " pages not read" : "")
+                  + (root.angehalten ? " · stopped" : "")
         }
     }
 
@@ -633,26 +633,26 @@ Item {
 
         Row {
             spacing: Stil.sp(2)
-            Wahl { label: "Alle  " + root.zahl(root.nBild + root.nVideo); an: root.filter === "alle"; onGeklickt: root.filter = "alle" }
-            Wahl { label: "Bilder  " + root.zahl(root.nBild); an: root.filter === "bild"; onGeklickt: root.filter = "bild" }
+            Wahl { label: "All  " + root.zahl(root.nBild + root.nVideo); an: root.filter === "alle"; onGeklickt: root.filter = "alle" }
+            Wahl { label: "Images  " + root.zahl(root.nBild); an: root.filter === "bild"; onGeklickt: root.filter = "bild" }
             Wahl { label: "Videos  " + root.zahl(root.nVideo); an: root.filter === "video"; onGeklickt: root.filter = "video" }
             Item { width: Stil.sp(2); height: 1 }
             Wahl {
-                label: "Kleine ausblenden"
+                label: "Hide small ones"
                 an: einstellung.kleineAus
-                hinweis: "Symbole und Bildchen unter 120 px"
+                hinweis: "Icons and thumbnails under 120 px"
                 onGeklickt: einstellung.kleineAus = !einstellung.kleineAus
             }
         }
         Row {
             anchors.right: parent.right
             spacing: Stil.sp(2)
-            Wahl { label: "Alle wählen"; onGeklickt: root.waehleAlle(true) }
-            Wahl { label: "Keine"; onGeklickt: root.waehleAlle(false) }
+            Wahl { label: "Select all"; onGeklickt: root.waehleAlle(true) }
+            Wahl { label: "None"; onGeklickt: root.waehleAlle(false) }
         }
     }
 
-    // ================= Raster ======================================================
+    // ================= Grid ========================================================
     DelegateModel {
         id: sicht
         model: funde
@@ -660,11 +660,11 @@ Item {
         filterOnGroup: "sichtbar"
         delegate: Item {
             id: kachel
-            required property int index          // Platz im Raster
+            required property int index          // position in the grid
             required property string art
             required property string name
             required property string pfad
-            required property string bildchen    // Standbild eines Videos
+            required property string bildchen    // still frame of a video
             required property int dauer
             required property real groesse
             required property int breite
@@ -681,10 +681,10 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Stil.sp(1.5)
                 scale: kachelMaus.pressed ? 0.97 : 1
-                opacity: kachel.offenGross ? 0 : 1   // das Bild ist gerade in der Grossansicht
+                opacity: kachel.offenGross ? 0 : 1   // the image is currently in the large view
                 Behavior on scale { Feder { art: Stil.tippen; fein: true } }
 
-                // Auswahlring konzentrisch um das Bild, Tastaturfokus eine Stufe weiter aussen
+                // Selection ring concentric around the image, keyboard focus one step further out
                 Ring {
                     x: -5; y: -5
                     width: bild.width + 10
@@ -714,8 +714,8 @@ Item {
 
                     Image {
                         id: vorschau
-                        // Fotos fuellen die Kachel; Logos, SVGs und Bildchen kleiner als
-                        // die Kachel stehen ganz und mit Luft darin
+                        // Photos fill the tile; logos, SVGs and pictures smaller than
+                        // the tile are shown whole with some space around them
                         readonly property bool ganz: /\.svg$/i.test(kachel.name)
                             || kachel.breite > 0 && kachel.breite < raster.cellWidth
                         anchors.fill: parent
@@ -730,7 +730,7 @@ Item {
                         opacity: status === Image.Ready ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Stil.ms(220); easing.type: Easing.OutCubic } }
                     }
-                    Rectangle {   // Hover: sanftes Aufhellen
+                    Rectangle {   // Hover: gentle brightening
                         anchors.fill: parent
                         color: Stil.fill(1)
                         opacity: kachelMaus.containsMouse ? 0.06 : 0
@@ -750,7 +750,7 @@ Item {
                         Schrift {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: kachel.art === "video" ? (kachel.name.split(".").pop().toUpperCase() + "-Video")
-                                : vorschau.status === Image.Error ? "keine Vorschau" : "lädt …"
+                                : vorschau.status === Image.Error ? "no preview" : "loading …"
                             color: Stil.textMuted
                             font.pixelSize: Stil.fs(11)
                         }
@@ -772,7 +772,7 @@ Item {
                     }
                 }
 
-                // Lupe oben links: Grossansicht
+                // Magnifier top left: large view
                 Item {
                     anchors.left: bild.left
                     anchors.top: bild.top
@@ -801,7 +801,7 @@ Item {
                     }
                 }
 
-                // Video: Marke mit Laenge unten links
+                // Video: badge with its length bottom left
                 Item {
                     visible: kachel.art === "video" && vorschau.status === Image.Ready
                     anchors.left: bild.left
@@ -819,7 +819,7 @@ Item {
                     }
                 }
 
-                // Haken oben rechts
+                // Check mark top right
                 Item {
                     anchors.right: bild.right
                     anchors.top: bild.top
@@ -881,13 +881,13 @@ Item {
         anchors.rightMargin: -Stil.sp(1.5)
         clip: true
         opacity: root.grund
-        // Weiche Raender ueber den eigenen Layer: das Raster bleibt sichtbar und
-        // damit klickbar (ein unsichtbares Item bekommt keine Maus)
+        // Soft edges via its own layer: the grid stays visible and therefore
+        // clickable (an invisible item gets no mouse input)
         layer.enabled: true
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: randMaske
-            maskThresholdMin: 0.5   // mit Spread 1: weicher Verlauf ueber die ganze Maskenhoehe
+            maskThresholdMin: 0.5   // with spread 1: soft gradient over the whole mask height
             maskSpreadAtMin: 1
         }
         model: sicht
@@ -907,13 +907,13 @@ Item {
             zielY = Math.max(originY, Math.min(maxY, y));
             rollen.stop(); rollen.from = contentY; rollen.to = zielY; rollen.start();
         }
-        // Platz v ganz ins Bild holen, weich statt springend
+        // Bring position v fully into view, smoothly instead of jumping
         function zeige(v: int): void {
             const oben = originY + Math.floor(v / spalten) * cellHeight;
             if (oben < contentY) rolleNach(oben);
             else if (oben + cellHeight > contentY + height) rolleNach(oben + cellHeight - height);
         }
-        // Mausrad weich und genau: eine Rastung = ein Stueck Kachelzeile mit Kurve
+        // Mouse wheel smooth and precise: one notch = part of a tile row with a curve
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
@@ -927,8 +927,8 @@ Item {
             }
         }
     }
-    // Maske fuer die weichen Rasterraender: der Grund gehoert dem Gastgeber,
-    // darum Deckkraft-Maske statt Farbverlauf
+    // Mask for the soft grid edges: the background belongs to the host,
+    // so an opacity mask instead of a color gradient
     Item {
         id: randMaske
         anchors.fill: raster
@@ -946,7 +946,7 @@ Item {
         }
     }
 
-    // ---- Leere, Laden, Fehler ------------------------------------------------------
+    // ---- Empty, loading, error -----------------------------------------------------
     Column {
         anchors.centerIn: raster
         width: Math.min(raster.width - Stil.sp(8), 460)
@@ -955,11 +955,11 @@ Item {
         Schrift {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: root.phase === "laden" ? (einstellung.ganz ? "Lese die Website …" : "Lese die Seite …")
+            text: root.phase === "laden" ? (einstellung.ganz ? "Reading the website …" : "Reading the page …")
                 : root.phase === "fehler" ? root.meldung
-                : root.phase === "leer" ? "Gerade ist es still"
-                : root.suchtNoch ? "Suche nach Bildern und Videos …"
-                : funde.count ? "Nichts in dieser Auswahl" : "Keine Bilder oder Videos gefunden"
+                : root.phase === "leer" ? "All quiet for now"
+                : root.suchtNoch ? "Looking for images and videos …"
+                : funde.count ? "Nothing in this selection" : "No images or videos found"
             color: root.phase === "fehler" ? root.hot : Stil.text
             font.family: Stil.displayFont
             font.weight: Font.DemiBold
@@ -972,16 +972,16 @@ Item {
             wrapMode: Text.Wrap
             color: Stil.textMuted
             font.pixelSize: Stil.fs(13)
-            text: root.phase === "leer" ? "Füge oben die Adresse einer Seite ein und drücke Enter. Mit „Ganze Website“ liest Medienfang auch alle Unterseiten."
-                : root.phase === "fehler" ? (/warten/.test(root.meldung) ? "Die Seite bremst gerade. In einer Minute noch einmal laden."
-                  : "Stimmt die Adresse? Manche Seiten lassen nur Browser herein.")
+            text: root.phase === "leer" ? "Paste the address of a page above and press Enter. With “Whole website” Medienfang also reads all subpages."
+                : root.phase === "fehler" ? (/wait/.test(root.meldung) ? "The site is throttling right now. Load again in a minute."
+                  : "Is the address right? Some sites only let browsers in.")
                 : root.phase === "bereit" && !root.suchtNoch && funde.count === 0
-                  ? "Vielleicht baut die Seite ihre Bilder erst per JavaScript auf – das liest Medienfang nicht."
-                : root.phase === "bereit" && !root.suchtNoch ? "Schalte oben einen anderen Filter ein." : ""
+                  ? "Maybe the page only builds its images with JavaScript – Medienfang can't read that."
+                : root.phase === "bereit" && !root.suchtNoch ? "Switch on a different filter above." : ""
         }
     }
 
-    // ================= Fuss: Ziel, Fortschritt, Herunterladen ============================
+    // ================= Footer: target, progress, download ================================
     Item {
         id: fuss
         anchors.left: parent.left
@@ -992,7 +992,7 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Stil.ms(200); easing.type: Easing.OutCubic } }
 
-        // Ziel (bearbeitbar) bzw. Fortschritt
+        // Target (editable) or progress
         Item {
             anchors.left: parent.left
             anchors.right: fussKnoepfe.left
@@ -1003,7 +1003,7 @@ Item {
                 id: zielLabel
                 visible: root.phase !== "holen"
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.phase === "fertig" ? "󰄬" : "Ziel"
+                text: root.phase === "fertig" ? "󰄬" : "To"
                 color: root.phase === "fertig" ? Stil.accent : Stil.textMuted
                 font.family: root.phase === "fertig" ? Stil.mono : Stil.font
                 font.pixelSize: Stil.fs(12)
@@ -1042,7 +1042,7 @@ Item {
                 spacing: 6
                 Schrift {
                     width: parent.width
-                    text: root.holI + " von " + root.holN + "  ·  " + root.holName
+                    text: root.holI + " of " + root.holN + "  ·  " + root.holName
                     elide: Text.ElideMiddle
                     font.pixelSize: Stil.fs(12)
                     font.features: { "tnum": 1 }
@@ -1071,27 +1071,27 @@ Item {
             Knopf {
                 height: parent.height
                 visible: root.phase === "fertig"
-                label: "Ordner öffnen"
+                label: "Open folder"
                 onGeklickt: root.oeffneOrdner()
             }
             Knopf {
                 height: parent.height
                 primaer: true
                 aus: root.nGewaehlt === 0 || root.phase === "holen" || root.phase === "laden"
-                label: root.nGewaehlt === 0 ? "Nichts ausgewählt"
-                    : root.zahl(root.nGewaehlt) + " herunterladen" + (root.gewaehltBytes > 0 ? "  ·  " + root.groesse(root.gewaehltBytes) : "")
+                label: root.nGewaehlt === 0 ? "Nothing selected"
+                    : "Download " + root.zahl(root.nGewaehlt) + (root.gewaehltBytes > 0 ? "  ·  " + root.groesse(root.gewaehltBytes) : "")
                 onGeklickt: root.herunterladen()
             }
         }
     }
 
-    // ================= Grossansicht =====================================================
-    // Waechst aus der Kachel und kehrt dorthin zurueck; Pfeile blaettern durch das,
-    // was das Raster gerade zeigt, Leertaste waehlt.
-    property int grossSicht: -1           // Platz im Raster, -1 = zu
+    // ================= Large view =======================================================
+    // Grows out of the tile and returns there; arrows page through what the
+    // grid currently shows, Space selects.
+    property int grossSicht: -1           // position in the grid, -1 = closed
     property int grossFund: -1
     property var grossDaten: null
-    property bool grossZu: false          // schliesst gerade (Rueckflug zur Kachel)
+    property bool grossZu: false          // currently closing (flying back to the tile)
     property bool grossAnim: false
     property var grossRect: ({ x: 0, y: 0, w: 0, h: 0 })
 
@@ -1110,8 +1110,8 @@ Item {
         if (a <= 0) a = 16 / 9;
         let w = fw, h = fw / a;
         if (h > fh) { h = fh; w = fh * a; }
-        // Nie unscharf hochziehen: Pixelbilder hoechstens in Originalgroesse,
-        // Videos in der Groesse ihres Standbilds
+        // Never upscale into blur: pixel images at most at original size,
+        // videos at the size of their still frame
         const svg = grossDaten && /\.svg$/i.test(grossDaten.name);
         const natur = !grossDaten || svg ? 0
             : grossDaten.art === "bild" ? (grossDaten.breite || (bereit ? grossBild.implicitWidth : 0))
@@ -1165,12 +1165,12 @@ Item {
         readonly property bool offen: root.grossSicht >= 0 && !root.grossZu
         readonly property bool video: !!root.grossDaten && root.grossDaten.art === "video"
 
-        MouseArea {   // Klick daneben schliesst
+        MouseArea {   // a click beside it closes
             anchors.fill: parent
             onClicked: root.schliesseGross(false)
         }
 
-        Item {   // Platz fuer das Bild zwischen Kopf und Leiste
+        Item {   // room for the image between header and bar
             id: grossFlaeche
             y: grossKopf.height + Stil.sp(3)
             width: parent.width
@@ -1208,7 +1208,7 @@ Item {
                 mipmap: true
                 onStatusChanged: if (status === Image.Ready && gross.offen) root.grossRect = root.zielRect()
             }
-            Schrift {   // Video ohne Standbild
+            Schrift {   // video without a still frame
                 anchors.centerIn: parent
                 visible: gross.video && grossBild.status !== Image.Ready
                 text: "󰕧"
@@ -1216,13 +1216,13 @@ Item {
                 font.family: Stil.mono
                 font.pixelSize: Stil.fs(48)
             }
-            MouseArea {   // Klick aufs Bild waehlt es
+            MouseArea {   // a click on the image selects it
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.umschalten(root.grossSicht)
             }
         }
-        Ring {   // Auswahl auch hier sichtbar
+        Ring {   // selection visible here too
             x: rahmen.x - 5; y: rahmen.y - 5
             width: rahmen.width + 10
             height: rahmen.height + 10
@@ -1240,9 +1240,9 @@ Item {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                titel: root.zahl(root.grossSicht + 1) + " von " + root.zahl(sicht.count)
-                untertitel: root.grossDaten ? "auf: " + (root.seiten[root.grossDaten.seite] || root.seitenTitel) : ""
-                tasten: [["← →", "blättern"], ["Leertaste", "wählen"], ["Esc", "zurück"]]
+                titel: root.zahl(root.grossSicht + 1) + " of " + root.zahl(sicht.count)
+                untertitel: root.grossDaten ? "on: " + (root.seiten[root.grossDaten.seite] || root.seitenTitel) : ""
+                tasten: [["← →", "browse"], ["Space", "select"], ["Esc", "back"]]
             }
 
             Item {
@@ -1275,7 +1275,7 @@ Item {
                                 root.grossDaten.breite ? root.grossDaten.breite + " × " + root.grossDaten.hoehe + " px" : "",
                                 root.grossDaten.dauer > 0 ? root.dauer(root.grossDaten.dauer) : "",
                                 root.groesse(root.grossDaten.groesse),
-                                gross.video ? (root.grossDaten.bildchen ? "Standbild" : "kein Standbild") : ""
+                                gross.video ? (root.grossDaten.bildchen ? "still frame" : "no still frame") : ""
                             ].filter(t => t).join("  ·  ")
                     }
                 }
@@ -1299,7 +1299,7 @@ Item {
                     Knopf {
                         height: parent.height
                         primaer: !!root.grossDaten && root.grossDaten.gewaehlt
-                        label: root.grossDaten && root.grossDaten.gewaehlt ? "󰄬  Ausgewählt" : "Auswählen"
+                        label: root.grossDaten && root.grossDaten.gewaehlt ? "󰄬  Selected" : "Select"
                         onGeklickt: root.umschalten(root.grossSicht)
                     }
                 }

@@ -1,18 +1,18 @@
 #!/bin/sh
-# Pruefstand: rendert Medienfang unsichtbar (Qt offscreen) mit einer echten
-# Seite in ein PNG - kein Fenster auf dem Bildschirm, aber echte GPU (OpenGL),
-# damit Masken und Effekte wie im Alltag gerendert werden. Eigene Einstellungen
-# unter $tmp: die echten bleiben unberuehrt.
-#   pruefstand.sh ziel.png <adresse> [breite hoehe] [sekunden]
-# Optional: PRUEF_WAEHLE=<n> waehlt die ersten n Funde, PRUEF_FILTER=bild|video,
-#           PRUEF_ROLLEN=<px> rollt das Raster, PRUEF_HOLEN=1 laedt die Auswahl herunter,
-#           PRUEF_GANZ=<seiten> liest die ganze Website,
-#           PRUEF_SKRIPT='<js>' laeuft mit a = Ansicht, t = TestCase (simulierte Klicks und
-#           Tasten nur in diesem unsichtbaren Fenster, z.B. t.mouseClick(a, 100, 230)),
-#           PRUEF_LOG=1 gibt console.log des Skripts aus.
+# Test bench: renders Medienfang invisibly (Qt offscreen) with a real page
+# into a PNG - no window on screen, but a real GPU (OpenGL), so masks and
+# effects render like in everyday use. Its own settings live under $tmp:
+# the real ones stay untouched.
+#   pruefstand.sh target.png <address> [width height] [seconds]
+# Optional: PRUEF_WAEHLE=<n> selects the first n finds, PRUEF_FILTER=bild|video,
+#           PRUEF_ROLLEN=<px> scrolls the grid, PRUEF_HOLEN=1 downloads the selection,
+#           PRUEF_GANZ=<pages> reads the whole website,
+#           PRUEF_SKRIPT='<js>' runs with a = view, t = TestCase (simulated clicks and
+#           keys only in this invisible window, e.g. t.mouseClick(a, 100, 230)),
+#           PRUEF_LOG=1 prints the script's console.log.
 hier="$(cd "$(dirname "$0")" && pwd)"
-ziel="$(realpath -m "${1:?Ziel-PNG fehlt}")"
-adresse="${2:?Adresse fehlt}"
+ziel="$(realpath -m "${1:?target PNG missing}")"
+adresse="${2:?address missing}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 QS="$HOME/.config/quickshell/scripts/qs"; [ -x "$QS" ] || QS=quickshell
@@ -29,7 +29,7 @@ ShellRoot {
         Item {
             id: bild
             anchors.fill: parent
-            // Ersatz fuer das Wallpaper hinter dem Glas
+            // stand-in for the wallpaper behind the glass
             Rectangle {
                 anchors.fill: parent
                 gradient: Gradient {
@@ -77,4 +77,4 @@ QML
 XDG_CONFIG_HOME="$tmp/config" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=rhi QSG_RHI_BACKEND=opengl nice -n 15 timeout 60 "$QS" -p "$tmp" 2>&1 \
      | grep -E "WARN|ERROR|Error|error:|qml:${PRUEF_LOG:+|INFO}" | grep -v -e 'invalid nullptr' -e WAYLAND -e 'If you are' -e '--- WARNING' -e 'window masks' | head -20
 [ -n "$PRUEF_HOLEN" ] && ls -la "$tmp/ziel" 2>/dev/null
-[ -s "$ziel" ] && echo "Bild: $ziel" || echo "kein Bild entstanden"
+[ -s "$ziel" ] && echo "Image: $ziel" || echo "no image was created"

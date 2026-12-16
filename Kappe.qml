@@ -1,6 +1,6 @@
 import QtQuick
 
-// Taste als Tastenkappe ("Esc", "Tab"), unten eine Haarlinie als Kante.
+// A key drawn as a keycap ("Esc", "Tab"), with a hairline at the bottom as its edge.
 Item {
     id: root
     property string text: ""

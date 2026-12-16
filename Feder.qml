@@ -1,6 +1,6 @@
 import QtQuick
 
-// Feder im Tempo der Shell:  Behavior on x { Feder { art: Stil.form } }
+// Spring at the shell's pace:  Behavior on x { Feder { art: Stil.form } }
 SpringAnimation {
     property var art: Stil.gleiten
     property bool fein: false

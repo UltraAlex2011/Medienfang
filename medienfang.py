@@ -73,7 +73,7 @@ def say(obj):
 
 
 def request(url, referer=None, method="GET", head_range=False):
-    headers = {"User-Agent": AGENT, "Accept": "*/*", "Accept-Language": "de,en;q=0.8"}
+    headers = {"User-Agent": AGENT, "Accept": "*/*", "Accept-Language": "en,de;q=0.8"}
     if referer:
         headers["Referer"] = referer
     if head_range:
@@ -191,8 +191,8 @@ def file_name(url, kind, mime=""):
     ext = extension(url)
     if not ext:
         ext = MIME_EXT.get(mime.split(";")[0].strip(), "mp4" if kind == "video" else "jpg")
-        name = (name or ("video" if kind == "video" else "bild")) + "." + ext
-    return name or "datei." + ext
+        name = (name or ("video" if kind == "video" else "image")) + "." + ext
+    return name or "file." + ext
 
 
 def image_size(data):
@@ -273,11 +273,11 @@ def video_frame(url, referer, out):
 
 def reason(err):
     if isinstance(err, urllib.error.HTTPError):
-        return {401: "nur mit Anmeldung", 403: "gesperrt", 404: "nicht gefunden", 410: "nicht mehr da",
-                429: "zu viele Anfragen, kurz warten"}.get(err.code, "Server meldet Fehler %d" % err.code)
+        return {401: "login required", 403: "blocked", 404: "not found", 410: "gone",
+                429: "too many requests, wait a moment"}.get(err.code, "server reports error %d" % err.code)
     if isinstance(err, (TimeoutError, OSError)) and "timed out" in str(err):
-        return "keine Antwort"
-    return "nicht erreichbar"
+        return "no response"
+    return "not reachable"
 
 
 def scope_of(url):
@@ -388,7 +388,7 @@ class Search:
                 say({"typ": "info", "id": i, "groesse": length or len(data)})
                 return
             if mime and not mime.startswith("image/") and not image_size(data)[0]:
-                say({"typ": "kaputt", "id": i, "grund": "kein Bild"})
+                say({"typ": "kaputt", "id": i, "grund": "not an image"})
                 return
             digest = hashlib.sha1(data).hexdigest()
             with self.lock:
@@ -408,7 +408,7 @@ class Search:
         try:
             final, ctype, body = read_page(start)
         except Exception as e:  # noqa: BLE001 - every failure becomes a readable line
-            say({"typ": "fehler", "text": "Seite nicht ladbar: " + reason(e)})
+            say({"typ": "fehler", "text": "Page could not be loaded: " + reason(e)})
             return
         shutil.rmtree(self.cache, ignore_errors=True)
         os.makedirs(self.cache, exist_ok=True)
@@ -421,7 +421,7 @@ class Search:
             self.finish(1)
             return
         if isinstance(body, bytes):
-            say({"typ": "fehler", "text": "Unter dieser Adresse liegt keine Seite."})
+            say({"typ": "fehler", "text": "There is no page at this address."})
             return
 
         scope = scope_of(final)

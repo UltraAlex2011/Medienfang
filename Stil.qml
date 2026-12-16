@@ -3,15 +3,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Aussehen der Shell, in der das Programm gerade laeuft (Vertrag, siehe
-// Werkstatt/Doku/Vertrag.md): Die Shell schreibt ihre Farben, Schriften und
-// Formen nach ~/.local/state/quickshell/theme-colors.json, "bereiche.<id>"
-// legt eine eigene Farbvariante des Programms darueber. Aendert sich Theme
-// oder Wallpaper, folgt das Programm sofort - ohne Neustart.
+// Look of the shell the program is currently running in (contract, see
+// Werkstatt/Doku/Vertrag.md): the shell writes its colors, fonts and shapes
+// to ~/.local/state/quickshell/theme-colors.json, "bereiche.<id>" layers a
+// program-specific color variant on top. When the theme or wallpaper
+// changes, the program follows immediately - no restart.
 Singleton {
     id: stil
 
-    // Ordner des Programms (gilt eingebettet wie im eigenen Fenster)
+    // The program's folder (valid embedded as well as in its own window)
     readonly property string ordner: String(Qt.resolvedUrl(".")).replace(/^file:\/\//, "").replace(/\/$/, "")
     property var programm: ({})
     readonly property string kennung: programm.id || ""
@@ -26,9 +26,9 @@ Singleton {
     readonly property color ornament: c.ornament || Qt.lighter(accent, 1.3)
     readonly property color text: c.text || "#ececec"
     readonly property color textMuted: c.textMuted || "#adadad"
-    // Glas der Shell: nur fuer das eigene Fenster, eingebettet malt die Shell
+    // The shell's glass: only for the standalone window, embedded the shell paints it
     readonly property color glass: c.glass || Qt.rgba(surface.r, surface.g, surface.b, 0.85)
-    // Flüssigglas der Shell liegt unter dem Fenster: dann pures Glas
+    // The shell's liquid glass lies under the window: then pure glass
     readonly property bool glasPur: !!c.glasPur
     readonly property color line: c.line || Qt.rgba(textMuted.r, textMuted.g, textMuted.b, 0.2)
     readonly property int lineWidth: c.lineWidth || 1
@@ -42,37 +42,37 @@ Singleton {
     readonly property string mono: c.mono || "JetBrainsMono Nerd Font"
     readonly property real schrift: c.schrift || 1
 
-    // Bewegung: Faktor auf alle Dauern, ruhig = nur Deckkraft
+    // Motion: factor applied to all durations, calm = opacity only
     readonly property real tempo: Math.max(0.05, (c.bewegung || {}).faktor || 1)
     readonly property bool ruhig: !!(c.bewegung || {}).ruhig
     function ms(x) {
         return Math.max(1, Math.round(x * tempo));
     }
-    // Federn [Haerte, Daempfung] wie die Shell; langsamer = weicher
+    // Springs [stiffness, damping] like the shell; slower = softer
     readonly property var tippen: [22, 0.65]
     readonly property var form: [11, 0.55]
     readonly property var gleiten: [9, 0.6]
     function spring(f) { return Math.min(56, f[0] / (tempo * tempo)); }
     function damping(f) { return Math.min(0.99, f[1] / tempo); }
-    // Kurve fuer Deckkraft/Farbe: schnell los, weich aus
+    // Curve for opacity/color: quick start, soft finish
     readonly property var raus: [0.23, 1, 0.32, 1, 1, 1]
-    // Pixel-Stil: Rahmenlinie
+    // Pixel style: border line
     readonly property color pixelLine: Qt.rgba((surface.r + accent.r) / 2, (surface.g + accent.g) / 2, (surface.b + accent.b) / 2, 1)
 
-    // Schriftgroesse: im Pixel-Stil auf ganze Stufen der Blockschrift
+    // Font size: in pixel style snapped to whole steps of the block font
     function fs(x) {
         const v = x * schrift;
         return pixel ? 8 * (v < 16 ? 1 : Math.max(2, Math.round(v / 11))) : Math.round(v);
     }
-    // Eckradius: im Pixel-Stil hart eckig
+    // Corner radius: hard corners in pixel style
     function r(x) {
         return pixel ? 0 : x;
     }
-    // 4-px-Raster
+    // 4 px grid
     function sp(n) {
         return n * 4;
     }
-    // Konzentrische Ecken: Flaeche im Abstand pad in einer mit Radius outer
+    // Concentric corners: a surface inset by pad inside one with radius outer
     function inner(outer, pad) {
         return pixel ? 0 : Math.max(4, outer - pad);
     }
@@ -102,7 +102,7 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        // Fehlt die Datei oder ist sie kaputt, bleibt der letzte gute Stand
+        // If the file is missing or broken, the last good state stays
         onLoaded: {
             try {
                 stil.roh = JSON.parse(text());

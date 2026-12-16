@@ -1,9 +1,9 @@
 import QtQuick
 import Quickshell
 
-// Eigenes Fenster, wenn keine Shell das Programm aufnimmt (start.sh). Alles
-// Sichtbare liegt eine Ebene hoeher in Fenster.qml - Quickshell laedt Dateien
-// ausserhalb des eigenen Ordners nur ueber eine absolute file://-Adresse.
+// Standalone window when no shell hosts the program (start.sh). Everything
+// visible lives one level up in Fenster.qml - Quickshell only loads files
+// outside its own folder through an absolute file:// address.
 ShellRoot {
     FloatingWindow {
         id: fenster

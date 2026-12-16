@@ -1,15 +1,15 @@
 import QtQuick
 
-// Grund fuer das eigene Fenster (fenster/shell.qml), wenn keine Shell das
-// Programm aufnimmt: Glas-Farbe und Rundung der Shell, Innenabstand wie in
-// der Notch. Ohne Shell blurt vielleicht niemand dahinter - darum dichter
-// als das Glas der Shell, damit Text immer lesbar bleibt. Liegt das
-// Flüssigglas der A-Shell darunter, pures Glas wie Terminal und Desk.
+// Background for the standalone window (fenster/shell.qml) when no shell
+// hosts the program: the shell's glass color and rounding, padding like in
+// the notch. Without a shell nobody may blur behind it - so it is denser
+// than the shell's glass, keeping text readable at all times. When the
+// A-Shell's liquid glass lies underneath, pure glass like Terminal and Desk.
 Item {
     id: root
     readonly property alias ansicht: inhalt.item
     property string argument: ""
-    // Wie in der Notch: programm.json "groesse" ist die ganze Flaeche
+    // Like in the notch: programm.json "groesse" is the whole area
     readonly property var groesse: Stil.programm.groesse || [900, 620]
 
     Flaeche {

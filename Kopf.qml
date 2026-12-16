@@ -1,11 +1,11 @@
 import QtQuick
 
-// Kopfzeile: Titel, leiser Untertitel, rechts die wichtigsten Tasten als Kappen.
+// Header: title, quiet subtitle, the most important keys as keycaps on the right.
 Item {
     id: root
     property string titel: ""
     property string untertitel: ""
-    property var tasten: []     // [["Esc", "schließen"], ...]
+    property var tasten: []     // [["Esc", "close"], ...]
 
     implicitHeight: 26
 
